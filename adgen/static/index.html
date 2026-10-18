@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ad Template Generator</title>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <div class="press-strip" aria-hidden="true"><i class="c"></i><i class="m"></i><i class="y"></i><i class="k"></i></div>
+
+  <header class="top">
+    <h1>Ad Template Generator</h1>
+    <p class="engine" id="engine">Checking local models…</p>
+  </header>
+
+  <main class="studio">
+    <aside class="rail">
+      <section class="panel" aria-labelledby="brand-h">
+        <h2 id="brand-h">Brand kit</h2>
+        <form id="brand-form" class="stack">
+          <label>Brand name <input name="name" maxlength="40" required></label>
+          <div class="row">
+            <label class="grow">Button colour
+              <span class="swatch-field"><input type="color" name="primary"><output id="primary-hex"></output></span>
+            </label>
+          </div>
+          <fieldset>
+            <legend>Headline style</legend>
+            <div class="seg" id="styles"></div>
+          </fieldset>
+          <div class="logo-field">
+            <div class="logo-box" id="logo-box"><span>No logo</span></div>
+            <div class="stack tight">
+              <label class="btn btn-small btn-ghost file-btn">Upload logo<input type="file" id="logo-input" accept="image/*" hidden></label>
+              <button type="button" class="link" id="logo-remove" hidden>Remove logo</button>
+            </div>
+          </div>
+          <p class="hint">Without a logo, ads show the brand name as a wordmark.</p>
+          <button class="btn" type="submit">Save brand kit</button>
+          <p class="flash" id="brand-flash" role="status"></p>
+        </form>
+      </section>
+
+      <section class="panel panel-yellow" aria-labelledby="new-h">
+        <h2 id="new-h">New ad set</h2>
+        <form id="new-form" class="stack">
+          <label class="drop" id="drop">
+            <input type="file" name="photo" accept="image/*" required>
+            <img id="drop-preview" alt="" hidden>
+            <span id="drop-text"><b>Drop a product photo</b> or click to choose one. Any background works; it gets cut out.</span>
+          </label>
+          <label>What is it? <input name="product" maxlength="120" placeholder="Red stoneware coffee mug" required></label>
+          <label>Brief <textarea name="brief" maxlength="400" rows="3" placeholder="Autumn launch, cosy and warm, 20% off this week"></textarea></label>
+          <button class="btn btn-magenta" type="submit" id="make-btn">Make 4 ad concepts</button>
+          <p class="flash" id="new-flash" role="status"></p>
+        </form>
+      </section>
+
+      <section class="panel" aria-labelledby="hist-h">
+        <h2 id="hist-h">Earlier ad sets</h2>
+        <ul class="history" id="history"></ul>
+      </section>
+    </aside>
+
+    <section class="board" aria-labelledby="board-h">
+      <div class="board-head">
+        <h2 id="board-h">Proof board</h2>
+        <p class="status" id="status" role="status"></p>
+      </div>
+
+      <div class="empty" id="empty">
+        <p>Your concepts show up here. Add a product photo and a short brief on the left, and the local models write four takes on the ad and paint a scene for each.</p>
+      </div>
+
+      <div class="concepts" id="concepts"></div>
+
+      <article class="editor panel" id="editor" hidden>
+        <div class="tabs" role="tablist" id="formats"></div>
+        <div class="editor-body">
+          <figure class="proof">
+            <div class="proof-frame" id="proof-frame">
+              <span class="reg tl"></span><span class="reg tr"></span><span class="reg bl"></span><span class="reg br"></span>
+              <img id="proof-img" alt="Ad preview">
+            </div>
+            <figcaption id="proof-cap"></figcaption>
+          </figure>
+          <form class="stack copy-form" id="copy-form">
+            <p class="angle" id="angle"></p>
+            <label>Headline <input name="headline" maxlength="80" required></label>
+            <label>Subline <textarea name="subline" maxlength="160" rows="3"></textarea></label>
+            <label>Button <input name="cta" maxlength="24" required></label>
+            <div class="row wrap">
+              <button class="btn btn-small" type="submit">Update ad</button>
+              <button class="btn btn-small btn-ghost" type="button" id="reroll">Repaint scene</button>
+            </div>
+            <details class="scene-note">
+              <summary>Scene prompt</summary>
+              <p id="scene-text"></p>
+            </details>
+            <div class="export">
+              <button class="btn btn-cyan" type="button" id="export">Export all 6 sizes</button>
+              <a class="btn btn-yellow" id="download" hidden>Download ZIP</a>
+              <p class="hint" id="export-note">Paints a tall and a wide version of the scene, then renders every format.</p>
+            </div>
+          </form>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
