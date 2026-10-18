@@ -101,3 +101,29 @@ def test_vision_lifts_the_product_off_its_background():
     # Corners of the crop are background; the middle of the mug is solid.
     assert alpha.getpixel((2, 2)) < 30
     assert alpha.getpixel((out.width // 3, out.height // 2)) > 230
+
+
+def test_backend_choice():
+    assert isinstance(scenes.make_backend("fake"), scenes.FakeBackend)
+    assert scenes.default_backend() in ("mflux", "diffusers")
+    with pytest.raises(ValueError):
+        scenes.make_backend("dalle")
+
+
+def test_rembg_cuts_out_the_product_where_vision_is_missing(monkeypatch):
+    pytest.importorskip("rembg")
+    from adgen import cutout
+
+    monkeypatch.setattr(cutout, "_vision_mask", lambda img: None)
+    out = cutout.cut_out(Image.open(MUG))
+    alpha = out.getchannel("A")
+    assert alpha.getpixel((2, 2)) < 30
+    assert alpha.getpixel((out.width // 3, out.height // 2)) > 230
+
+
+def test_diffusers_backend_runs_flux2_klein():
+    # Same pipeline class as the real model, with tiny random weights (5 MB).
+    pytest.importorskip("diffusers")
+    b = scenes.DiffusersBackend("optimum-intel-internal-testing/tiny-random-flux.2-klein", steps=2)
+    img = b.generate("a wooden table", 128, 96, 7)
+    assert img.size == (128, 96) and img.mode == "RGB"

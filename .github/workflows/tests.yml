@@ -1,0 +1,35 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      # CPU torch is enough here: CI has no GPU, and the image test uses a
+      # tiny random-weight copy of FLUX.2 [klein].
+      - name: Install CPU torch
+        if: runner.os != 'macOS'
+        run: pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -v
+      - name: Start the app and load the UI
+        shell: bash
+        env:
+          ADGEN_IMAGE_BACKEND: fake
+        run: |
+          python -m adgen --port 8010 &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8010/api/meta && break; sleep 1; done
+          curl -sf http://127.0.0.1:8010/ | grep -q "Ad Template Generator"
+          curl -sf http://127.0.0.1:8010/api/brand
