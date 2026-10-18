@@ -1,9 +1,10 @@
 """Cut the product out of its photo so its real pixels go into the ad.
 
-Uses Apple's Vision framework (the same subject lifting as Photos' "Lift
-subject"), which runs on-device with no model download. A PNG that already
-has transparency is used as-is, and when Vision isn't available or finds no
-subject the caller gets None and falls back to the full photo.
+On macOS this uses Apple's Vision framework (the same subject lifting as
+Photos' "Lift subject"), which needs no model download. Everywhere else it
+uses rembg's IS-Net model (about 180 MB, downloaded on first use). A PNG that
+already has transparency is used as-is, and when nothing finds a subject the
+caller gets None and falls back to the full photo.
 """
 from __future__ import annotations
 
@@ -54,6 +55,20 @@ def _vision_mask(img: Image.Image) -> Image.Image | None:
     return mask.point(lambda v: v * 255).convert("L").resize(img.size)
 
 
+_rembg_session = None
+
+
+def _rembg_mask(img: Image.Image) -> Image.Image | None:
+    global _rembg_session
+    try:
+        from rembg import new_session, remove
+    except ImportError:
+        return None
+    if _rembg_session is None:
+        _rembg_session = new_session("isnet-general-use")
+    return remove(img.convert("RGB"), session=_rembg_session, only_mask=True).convert("L")
+
+
 def cut_out(img: Image.Image) -> Image.Image | None:
     """Return the product as RGBA cropped to its bounds, or None."""
     img = img.convert("RGBA") if img.mode in ("RGBA", "LA", "P") else img.convert("RGB")
@@ -61,6 +76,8 @@ def cut_out(img: Image.Image) -> Image.Image | None:
         rgba = img.convert("RGBA")
     else:
         mask = _vision_mask(img)
+        if mask is None:
+            mask = _rembg_mask(img)
         if mask is None:
             return None
         rgba = img.convert("RGBA")
