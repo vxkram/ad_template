@@ -294,8 +294,8 @@ $("#export").addEventListener("click", async () => {
 
 (async function init() {
   state.meta = await api("/api/meta");
-  const engines = { mflux: "FLUX.2 [klein] 4B", ollama: "Ollama image model", fake: "placeholder gradients" };
-  $("#engine").innerHTML = `Copy by <b></b>, scenes by <b></b>, all on this Mac.`;
+  const engines = { mflux: "FLUX.2 [klein] 4B", diffusers: "FLUX.2 [klein] 4B", ollama: "Ollama image model", fake: "placeholder gradients" };
+  $("#engine").innerHTML = `Copy by <b></b>, scenes by <b></b>, all on this computer.`;
   const [a, b] = $("#engine").querySelectorAll("b");
   a.textContent = state.meta.copy_model;
   b.textContent = engines[state.meta.image_backend] || state.meta.image_backend;

@@ -74,6 +74,51 @@ class MfluxBackend:
         return out.image.convert("RGB")
 
 
+class DiffusersBackend:
+    """FLUX.2 [klein] 4B through Hugging Face diffusers: NVIDIA GPUs on
+    Windows and Linux (CUDA), or Apple GPUs (MPS) if mflux isn't installed."""
+    name = "diffusers"
+
+    def __init__(self, model: str = config.DIFFUSERS_MODEL, steps: int = config.IMAGE_STEPS):
+        self.model_path, self.steps = model, steps
+        self._pipe = None
+        self._lock = threading.Lock()
+
+    @property
+    def loaded(self) -> bool:
+        return self._pipe is not None
+
+    def load(self):
+        if self._pipe is None:
+            import torch
+            from diffusers import Flux2KleinPipeline
+
+            if torch.cuda.is_available():
+                pipe = Flux2KleinPipeline.from_pretrained(self.model_path, dtype=torch.bfloat16)
+                # About 13 GB of weights: GPUs with less memory than that keep
+                # the parts that aren't running in system RAM instead.
+                if torch.cuda.get_device_properties(0).total_memory < 16 * 1024**3:
+                    pipe.enable_model_cpu_offload()
+                else:
+                    pipe.to("cuda")
+            elif torch.backends.mps.is_available():
+                pipe = Flux2KleinPipeline.from_pretrained(self.model_path, dtype=torch.bfloat16).to("mps")
+            else:
+                pipe = Flux2KleinPipeline.from_pretrained(self.model_path, dtype=torch.float32)
+            self._pipe = pipe
+        return self._pipe
+
+    def generate(self, prompt: str, width: int, height: int, seed: int) -> Image.Image:
+        import torch
+
+        with self._lock:
+            pipe = self.load()
+            gen = torch.Generator("cpu").manual_seed(seed)
+            out = pipe(prompt=prompt, width=width, height=height, guidance_scale=1.0,
+                       num_inference_steps=self.steps, generator=gen)
+        return out.images[0].convert("RGB")
+
+
 class OllamaBackend:
     """Ollama's experimental image generation (Ollama 0.32.5 and earlier)."""
     name = "ollama"
@@ -96,5 +141,22 @@ class OllamaBackend:
         return Image.open(io.BytesIO(base64.b64decode(b64))).convert("RGB")
 
 
+BACKENDS = {"fake": FakeBackend, "mflux": MfluxBackend, "diffusers": DiffusersBackend,
+            "ollama": OllamaBackend}
+
+
+def default_backend() -> str:
+    """mflux on Apple Silicon (fastest there), diffusers everywhere else."""
+    try:
+        import mflux  # noqa: F401
+        return "mflux"
+    except ImportError:
+        return "diffusers"
+
+
 def make_backend(name: str = config.IMAGE_BACKEND):
-    return {"fake": FakeBackend, "mflux": MfluxBackend, "ollama": OllamaBackend}[name]()
+    if name == "auto":
+        name = default_backend()
+    if name not in BACKENDS:
+        raise ValueError(f"ADGEN_IMAGE_BACKEND must be auto or one of {sorted(BACKENDS)}")
+    return BACKENDS[name]()
