@@ -1,5 +1,7 @@
 # Ad Template Generator
 
+[![tests](https://github.com/vxkram/ad_template/actions/workflows/tests.yml/badge.svg)](https://github.com/vxkram/ad_template/actions/workflows/tests.yml)
+
 Turn one product photo and a one-line brief into a set of ready-to-post ads, in six sizes, with every model running locally on your own computer.
 
 ![The studio: brand kit, new ad set, four concepts and the editor](docs/screenshots/studio.jpg)
