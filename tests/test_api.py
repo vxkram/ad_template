@@ -117,6 +117,16 @@ def test_copy_model_failure_is_reported(client, tmp_path, monkeypatch):
     assert c["status"] == "error" and "Ollama" in c["message"]
 
 
+@pytest.mark.parametrize("fmt, status", [
+    ("PNG", 200), ("JPEG", 200), ("WEBP", 200), ("GIF", 400), ("TIFF", 400), ("BMP", 400)])
+def test_uploads_accept_only_common_formats(client, fmt, status):
+    buf = io.BytesIO()
+    Image.new("RGB", (40, 30), "red").save(buf, format=fmt)
+    # The name and type claim PNG, so only the content can decide.
+    r = client.put("/api/brand/logo", files={"file": ("l.png", buf.getvalue(), "image/png")})
+    assert r.status_code == status
+
+
 def test_bad_requests(client):
     assert client.post("/api/campaigns", data={"product": "Mug"},
                        files={"photo": ("x.png", b"not an image", "image/png")}).status_code == 400
