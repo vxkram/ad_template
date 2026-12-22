@@ -17,6 +17,9 @@ from .scenes import make_backend
 
 STATIC = Path(__file__).parent / "static"
 MAX_UPLOAD = 15 * 1024 * 1024
+# Pillow can read dozens of formats. Uploads only get the three people use, so
+# a crafted file can't reach the decoders for the rest.
+UPLOAD_FORMATS = ("PNG", "JPEG", "WEBP")
 
 
 class BrandIn(BaseModel):
@@ -53,10 +56,10 @@ def create_app(backend=None, copy_fn=None) -> FastAPI:
         if len(data) > MAX_UPLOAD:
             raise HTTPException(413, "Image is larger than 15 MB")
         try:
-            img = Image.open(io.BytesIO(data))
+            img = Image.open(io.BytesIO(data), formats=UPLOAD_FORMATS)
             img.load()
         except (UnidentifiedImageError, OSError):
-            raise HTTPException(400, "That file isn't an image")
+            raise HTTPException(400, "Upload a PNG, JPEG or WebP image")
         return img
 
     # ── setup ──
